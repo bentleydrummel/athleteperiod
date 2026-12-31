@@ -1,0 +1,24 @@
+{
+  "name": "athleteperiod",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bentleydrummel/athleteperiod.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/bentleydrummel/athleteperiod/issues"
+  },
+  "homepage": "https://github.com/bentleydrummel/athleteperiod#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
