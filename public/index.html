@@ -2,9 +2,64 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Period Tracker</title>
+  <title>AthletePeriod - Strava Stats</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; }
+    .strava-btn {
+      display: inline-block; background-color: #FC4C02; color: white;
+      padding: 12px 24px; text-decoration: none; font-weight: bold;
+      border-radius: 6px; font-size: 16px;
+    }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-top: 20px; }
+  </style>
 </head>
 <body>
-  <h1>Skeleton Page</h1>
+  <h1>AthletePeriod</h1>
+
+  <!-- Link My Strava Button -->
+  <div id="login-section">
+    <a href="/auth/strava" class="strava-btn">Link My Strava</a>
+  </div>
+
+  <!-- Stats Container (Hidden until linked) -->
+  <div id="stats-section" style="display: none;">
+    <h2 id="athlete-name"></h2>
+    <div class="card">
+      <h3>All-Time Run Totals</h3>
+      <p><strong>Runs:</strong> <span id="run-count">0</span></p>
+      <p><strong>Distance:</strong> <span id="run-distance">0</span> km</p>
+    </div>
+    <div class="card">
+      <h3>All-Time Ride Totals</h3>
+      <p><strong>Rides:</strong> <span id="ride-count">0</span></p>
+      <p><strong>Distance:</strong> <span id="ride-distance">0</span> km</p>
+    </div>
+  </div>
+
+  <script>
+    async function loadStravaStats() {
+      const res = await fetch('/api/stats');
+      if (!res.ok) return; // Not linked yet
+
+      const data = await res.json();
+      if (data.linked) {
+        document.getElementById('login-section').style.display = 'none';
+        document.getElementById('stats-section').style.display = 'block';
+
+        document.getElementById('athlete-name').textContent = `Welcome, ${data.athlete.firstname}!`;
+        
+        // Convert meters to kilometers
+        const runKm = (data.stats.all_run_totals.distance / 1000).toFixed(1);
+        const rideKm = (data.stats.all_ride_totals.distance / 1000).toFixed(1);
+
+        document.getElementById('run-count').textContent = data.stats.all_run_totals.count;
+        document.getElementById('run-distance').textContent = runKm;
+        document.getElementById('ride-count').textContent = data.stats.all_ride_totals.count;
+        document.getElementById('ride-distance').textContent = rideKm;
+      }
+    }
+
+    loadStravaStats();
+  </script>
 </body>
 </html>
