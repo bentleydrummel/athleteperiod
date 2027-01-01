@@ -14,7 +14,7 @@ let stravaSession = null;
 
 app.use(express.static('public'));
 
-// Redirect to Strava's authorization screen
+// 1. Redirect to Strava's authorization screen
 app.get('/auth/strava', (req, res) => {
   const params = new URLSearchParams({
     client_id: CLIENT_ID,
@@ -24,22 +24,20 @@ app.get('/auth/strava', (req, res) => {
     scope: 'read,activity:read_all'
   });
 
-  const authUrl = 'https://strava.com?' + params.toString();
+  const authUrl = 'https://www.strava.com/oauth/authorize?' + params.toString();
   res.redirect(authUrl);
 });
 
-// Handle Strava's redirect back to your app
+// 2. Handle Strava's redirect back to your app
 app.get('/auth/strava/callback', async (req, res) => {
   const { code, error } = req.query;
 
-  // Check for errors
   if (error || !code) {
     return res.redirect('/?error=access_denied');
   }
 
   try {
-    // Exchange the temporary code for an access token
-    const tokenResponse = await fetch('https://strava.com', {
+    const tokenResponse = await fetch('https://www.strava.com/oauth/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -50,7 +48,11 @@ app.get('/auth/strava/callback', async (req, res) => {
       })
     });
 
-    const tokenData = await tokenResponse.json(); // data for token exchange
+    if (!tokenResponse.ok) {
+      throw new Error(`Token exchange failed: ${tokenResponse.status}`);
+    }
+
+    const tokenData = await tokenResponse.json();
 
     // Save token and athlete info
     stravaSession = {
@@ -65,34 +67,39 @@ app.get('/auth/strava/callback', async (req, res) => {
   }
 });
 
-// API endpoint for Strava stats
-app.get('/api/stats', async (req, res) => {
-  if (!stravaSession) {
-    return res.status(401).json({ linked: false }); // User not linked to Strava
+// 3. API endpoint for last 30 days of Strava activities
+app.get('/api/activities/last-month', async (req, res) => {
+  if (!stravaSession || !stravaSession.accessToken) {
+    return res.status(401).json({ linked: false });
   }
 
   try {
-    const athleteId = stravaSession.athlete.id;
-    const statsUrl = 'https://strava.com' + athleteId + '/stats';
+    const thirtyDaysAgo = Math.floor(Date.now() / 1000) - (30 * 24 * 60 * 60);
+    const url = `https://www.strava.com/api/v3/athlete/activities?after=${thirtyDaysAgo}&per_page=100`;
 
-    const statsResponse = await fetch(statsUrl, {
+    const response = await fetch(url, {
       headers: {
         Authorization: 'Bearer ' + stravaSession.accessToken
       }
     });
 
-    const stats = await statsResponse.json();
+    if (!response.ok) {
+      throw new Error(`Strava API error: ${response.status}`);
+    }
+
+    const activities = await response.json();
     res.json({
       linked: true,
-      athlete: stravaSession.athlete,
-      stats: stats
+      count: activities.length,
+      activities
     });
   } catch (err) {
-    console.error('Error fetching Strava stats:', err);
-    res.status(500).json({ error: 'Failed to fetch Strava stats' });
+    console.error('Error fetching Strava activities:', err);
+    res.status(500).json({ error: 'Failed to fetch Strava activities' });
   }
 });
 
+// 4. Start the server
 app.listen(PORT, () => {
-  console.log('Server running at http://localhost:' + PORT);
+  console.log(`Server running at http://localhost:${PORT}`);
 });
